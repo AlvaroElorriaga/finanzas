@@ -130,7 +130,7 @@ export function BarsChart({
         <g key={d.label}>
           <rect x={cx(i) - bw - 2} y={y(d.income)} width={bw} height={Math.max(0, y(0) - y(d.income))} rx={5} fill="var(--green)" />
           <rect x={cx(i) + 2} y={y(d.expense)} width={bw} height={Math.max(0, y(0) - y(d.expense))} rx={5} fill="var(--red)" opacity={0.85} />
-          <text x={cx(i)} y={H - 6} textAnchor="middle" fontSize="18" fill="var(--muted)">
+          <text x={cx(i)} y={H - 6} textAnchor="middle" fontSize="17" fill="var(--muted)">
             {d.label}
           </text>
         </g>
@@ -169,4 +169,46 @@ export function PrivacyButton() {
       <Icon name={on ? 'eyeoff' : 'eye'} size={18} />
     </button>
   )
+}
+
+/** Barras apiladas (patrimonio por tipo de cuenta, mes a mes) */
+export function StackedBars({
+  data,
+  series,
+}: {
+  data: { label: string; values: number[] }[]
+  series: { name: string; color: string }[]
+}) {
+  const W = 640
+  const H = 240
+  const pad = { l: 8, r: 8, t: 26, b: 32 }
+  const totals = data.map((d) => d.values.reduce((s, v) => s + Math.max(0, v), 0))
+  const max = Math.max(1, ...totals)
+  const slot = (W - pad.l - pad.r) / data.length
+  const bw = Math.min(46, slot * 0.55)
+  const h = (v: number) => (Math.max(0, v) / max) * (H - pad.t - pad.b)
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Evolución del patrimonio">
+      {data.map((d, i) => {
+        const x = pad.l + slot * i + slot / 2 - bw / 2
+        let y = H - pad.b
+        return (
+          <g key={d.label}>
+            {d.values.map((v, j) => {
+              const hh = h(v)
+              y -= hh
+              return hh > 0 ? <rect key={j} x={x} y={y} width={bw} height={hh} fill={series[j].color} rx={j === d.values.length - 1 ? 0 : 0} /> : null
+            })}
+            <text x={x + bw / 2} y={H - 6} textAnchor="middle" fontSize="17" fill="var(--muted)">{d.label}</text>
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+/** Anillo de progreso (objetivos) */
+export function Ring({ ratio, color, size = 84, children }: { ratio: number; color: string; size?: number; children?: ReactNode }) {
+  const r = Math.min(Math.max(ratio, 0), 1)
+  return <Donut size={size} parts={r > 0 ? [{ value: r, color }, { value: 1 - r, color: 'transparent' }] : []} center={children} />
 }

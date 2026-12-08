@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 
 const ITEMS = [
+  { to: '/objetivos', icon: 'flag', label: 'Objetivos', sub: 'Ahorrar para algo concreto' },
   { to: '/cuentas', icon: 'wallet', label: 'Cuentas', sub: 'Saldos, cuadrar saldo, tarjetas' },
-  { to: '/reportes', icon: 'chart', label: 'Reportes', sub: 'Ingresos vs gastos, 6 meses' },
-  { to: '/ajustes', icon: 'settings', label: 'Ajustes', sub: 'Tema, Apple Pay, copias' },
+  { to: '/reportes', icon: 'chart', label: 'Reportes', sub: 'Evolución, patrimonio y rentabilidad' },
+  { to: '/ajustes', icon: 'settings', label: 'Ajustes', sub: 'Tema, plantillas, Apple Pay, copias' },
 ]
 
 export function Mas() {

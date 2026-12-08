@@ -9,7 +9,7 @@ import { today } from '../lib/dates'
 import { getTheme, setTheme, type Theme } from '../lib/theme'
 
 export function Ajustes() {
-  const { user, accounts, categories, txs, rules } = useStore()
+  const { user, accounts, categories, txs, rules, templates, goals, deleteTemplate } = useStore()
   const [theme, setT] = useState<Theme>(getTheme())
   const [copied, setCopied] = useState(false)
   const appUrl = `${location.origin}${location.pathname}#/nuevo`
@@ -46,6 +46,26 @@ export function Ajustes() {
         </div>
 
         <div className="card">
+          <h3>Plantillas</h3>
+          {templates.length === 0 ? (
+            <p className="small muted" style={{ margin: 0 }}>
+              Aún no tienes. Al apuntar un movimiento, activa "Guardar como plantilla" y aparecerá como botón ⚡ en el formulario.
+            </p>
+          ) : (
+            <div className="list">
+              {templates.map((t) => (
+                <div className="item" key={t.id}>
+                  <span className="grow">⚡ {t.label} <span className="small muted">· {t.name || 'sin concepto'}</span></span>
+                  <button className="icon-btn" style={{ width: 32, height: 32 }} onClick={() => deleteTemplate(t.id)} aria-label={`Borrar ${t.label}`}>
+                    <Icon name="x" size={16} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="card">
           <h3>Copias de seguridad</h3>
           <button className="btn block" onClick={() => download(`finanzas-movimientos-${today()}.csv`, toCSV(txs, accounts, categories), 'text/csv;charset=utf-8')}>
             <Icon name="download" size={18} /> Exportar movimientos (CSV para Excel)
@@ -53,7 +73,7 @@ export function Ajustes() {
           <button
             className="btn block"
             style={{ marginTop: 10 }}
-            onClick={() => download(`finanzas-copia-${today()}.json`, JSON.stringify(makeBackup(accounts, categories, txs, rules)), 'application/json')}
+            onClick={() => download(`finanzas-copia-${today()}.json`, JSON.stringify(makeBackup(accounts, categories, txs, rules, templates, goals)), 'application/json')}
           >
             <Icon name="download" size={18} /> Copia completa (JSON, restaurable)
           </button>

@@ -28,6 +28,7 @@ export function Inicio() {
   const recent = txs.filter((t) => monthOf(t.date) === month).slice(0, 6)
 
   const parts = Object.entries(s.byCategory)
+    .filter(([, v]) => v > 0)
     .map(([id, v]) => ({ id, value: v, color: cat[id]?.color ?? '#888', name: cat[id]?.name ?? 'Sin categoría' }))
     .sort((a, b) => b.value - a.value)
   const top = parts.slice(0, 5)

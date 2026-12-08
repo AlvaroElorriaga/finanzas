@@ -24,9 +24,9 @@ export function TxRow({ tx, onClick, showDate = false }: { tx: Tx; onClick: () =
   } else {
     const color = c?.color ?? '#888'
     sub = [c?.name, acc[tx.accountId ?? '']?.name].filter(Boolean).join(' · ')
-    if (tx.paid && tx.paid > tx.amount) sub += ` · pagaste ${eur(tx.paid)}`
-    amountText = (tx.type === 'income' ? '+' : '−') + eur(tx.amount)
-    cls = tx.type === 'income' ? 'green' : ''
+    if (tx.paid && tx.paid > tx.amount) sub += tx.amount === 0 ? ` · te deben ${eur(tx.paid)}` : ` · pagaste ${eur(tx.paid)}`
+    amountText = tx.amount === 0 ? eur(0) : (tx.type === 'income' ? '+' : '−') + eur(tx.amount)
+    cls = tx.type === 'income' ? 'green' : tx.amount === 0 ? 'muted' : ''
     avatar = (
       <div className="avatar" style={{ background: `${color}24`, color }}>
         {(tx.name.trim()[0] ?? '?').toUpperCase()}

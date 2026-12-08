@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Category, Tx } from '../types'
-import { balances, monthStats, reconcile, wealth } from './calc'
+import { balances, goalProgress, investmentStats, monthStats, monthsLeft, reconcile, wealth, wealthAt } from './calc'
 import { parseEuros } from './money'
 
 const acc = (id: string, type: Account['type'], initial = 0): Account => ({
@@ -91,4 +91,35 @@ describe('parseEuros', () => {
     ['', null],
     ['abc', null],
   ])('%s', (input, out) => expect(parseEuros(input)).toBe(out))
+})
+
+describe('inversión, patrimonio y objetivos', () => {
+  it('rentabilidad: aportado vs valor', () => {
+    const my = acc('my', 'inversion', 18000)
+    const txs = [
+      tx({ type: 'transfer', amount: 10000, fromId: 'san', toId: 'my', date: '2026-11-01' }),
+      tx({ type: 'transfer', amount: 10000, fromId: 'san', toId: 'my', date: '2026-12-01' }),
+      tx({ type: 'revaluation', amount: 1200, accountId: 'my', date: '2026-12-05' }),
+    ]
+    const bal = balances([my, ...accounts.filter((a) => a.id !== 'my')], txs)
+    const s = investmentStats(my, txs, bal, '2026')
+    expect(s.contributed).toBe(38000)
+    expect(s.value).toBe(39200)
+    expect(s.gain).toBe(1200)
+    expect(s.revalYear).toBe(1200)
+  })
+  it('patrimonio a final de mes ignora meses posteriores', () => {
+    const w = wealthAt('2026-11', accounts, [
+      tx({ type: 'income', amount: 1000, accountId: 'san', date: '2026-11-10' }),
+      tx({ type: 'income', amount: 5000, accountId: 'san', date: '2026-12-10' }),
+    ])
+    expect(w.disponible).toBe(10000 + 500 + 1000)
+  })
+  it('objetivo con fecha: cuánto apartar al mes', () => {
+    expect(monthsLeft('2026-12', '2027-05')).toBe(6)
+    const g = { id: 'g', name: 'Viaje', target: 60000, deadline: '2027-05', mode: 'manual' as const, saved: 0, color: '', order: 0, archived: false }
+    expect(goalProgress(g, {}, '2026-12')).toMatchObject({ current: 0, left: 60000, perMonth: 10000 })
+    const g2 = { ...g, mode: 'account' as const, accountId: 'mon', deadline: undefined }
+    expect(goalProgress(g2, { mon: 15000 }, '2026-12')).toMatchObject({ current: 15000, ratio: 0.25, perMonth: null })
+  })
 })

@@ -16,7 +16,7 @@ import {
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { auth, db } from '../firebase'
 import { balances } from '../lib/calc'
-import type { Account, Category, Rules, SystemCategory, Tx } from '../types'
+import type { Account, Category, Goal, Rules, SystemCategory, Template, Tx } from '../types'
 
 export interface Store {
   user: User | null | undefined // undefined = todavía comprobando
@@ -25,15 +25,21 @@ export interface Store {
   categories: Category[]
   txs: Tx[]
   rules: Rules
+  templates: Template[]
+  goals: Goal[]
   bal: Record<string, number>
   saveTx: (t: Omit<Tx, 'id' | 'createdAt'> & { id?: string; createdAt?: number }) => void
   deleteTx: (id: string) => void
   saveAccount: (a: Omit<Account, 'id'> & { id?: string }) => void
   saveCategory: (c: Omit<Category, 'id'> & { id?: string }) => void
   rememberMerchant: (name: string, categoryId: string) => void
+  saveTemplate: (t: Omit<Template, 'id'> & { id?: string }) => void
+  deleteTemplate: (id: string) => void
+  saveGoal: (g: Omit<Goal, 'id'> & { id?: string }) => void
+  deleteGoal: (id: string) => void
   newId: () => string
   saveRules: (r: Rules) => Promise<void>
-  batchWrite: (items: { col: 'accounts' | 'categories' | 'transactions'; id: string; data: object }[]) => Promise<void>
+  batchWrite: (items: { col: 'accounts' | 'categories' | 'transactions' | 'templates' | 'goals'; id: string; data: object }[]) => Promise<void>
 }
 
 export const Ctx = createContext<Store | null>(null)
@@ -67,6 +73,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [categories, setCategories] = useState<Category[]>([])
   const [txs, setTxs] = useState<Tx[]>([])
   const [rules, setRules] = useState<Rules>({ merchants: {} })
+  const [templates, setTemplates] = useState<Template[]>([])
+  const [goals, setGoals] = useState<Goal[]>([])
   const [loadedParts, setLoadedParts] = useState(0)
 
   useEffect(() => onAuthStateChanged(auth, setUser), [])
@@ -102,6 +110,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         )
         once('t')
       }),
+      onSnapshot(collection(db, base, 'templates'), (s) => {
+        setTemplates(s.docs.map((d) => ({ ...d.data(), id: d.id }) as Template).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label)))
+        once('p')
+      }),
+      onSnapshot(collection(db, base, 'goals'), (s) => {
+        setGoals(s.docs.map((d) => ({ ...d.data(), id: d.id }) as Goal).sort(byOrder))
+        once('g')
+      }),
       onSnapshot(doc(db, base, 'meta', 'rules'), (s) => {
         setRules({ merchants: {}, ...(s.data() as Partial<Rules> | undefined) })
         once('r')
@@ -113,7 +129,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [user])
 
-  const loaded = loadedParts >= 4
+  const loaded = loadedParts >= 6
 
   // Si ya tienes datos, nos aseguramos de que existan las categorías de sistema y la cuenta Tricount.
   useEffect(() => {
@@ -145,6 +161,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       categories,
       txs,
       rules,
+      templates,
+      goals,
       bal,
       newId,
       saveTx: ({ id, ...t }) => {
@@ -166,6 +184,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           console.error,
         )
       },
+      saveTemplate: ({ id, ...t }) => {
+        setDoc(doc(db, base(), 'templates', id ?? newId()), clean(t)).catch(console.error)
+      },
+      deleteTemplate: (id) => {
+        deleteDoc(doc(db, base(), 'templates', id)).catch(console.error)
+      },
+      saveGoal: ({ id, ...g }) => {
+        setDoc(doc(db, base(), 'goals', id ?? newId()), clean(g)).catch(console.error)
+      },
+      deleteGoal: (id) => {
+        deleteDoc(doc(db, base(), 'goals', id)).catch(console.error)
+      },
       saveRules: async (r) => {
         await setDoc(doc(db, base(), 'meta', 'rules'), r, { merge: true })
       },
@@ -178,7 +208,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       },
     }
-  }, [user, loaded, accounts, categories, txs, rules, bal])
+  }, [user, loaded, accounts, categories, txs, rules, templates, goals, bal])
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>
 }

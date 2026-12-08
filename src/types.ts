@@ -56,3 +56,30 @@ export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
   inversion: 'Inversión',
   tricount: 'Tricount',
 }
+
+// Plantilla: un movimiento guardado SIN importe (lo escribes cada vez)
+export interface Template {
+  id: string
+  label: string // nombre del botón, ej. "Bar" o "Monzo mensual"
+  type: 'expense' | 'income' | 'transfer'
+  name: string // concepto que se pondrá en el movimiento
+  accountId?: string
+  categoryId?: string
+  fromId?: string
+  toId?: string
+  order: number
+}
+
+// Objetivo de ahorro
+export interface Goal {
+  id: string
+  name: string
+  target: number // céntimos
+  deadline?: string // 'AAAA-MM' (opcional)
+  mode: 'account' | 'manual' // vinculado al saldo de una cuenta o con aportaciones a mano
+  accountId?: string
+  saved: number // céntimos aportados a mano (modo manual)
+  color: string
+  order: number
+  archived: boolean
+}

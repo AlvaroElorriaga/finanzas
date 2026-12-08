@@ -4,7 +4,7 @@
 //   veces el mismo archivo no duplica nada: simplemente sobrescribe.
 // - CSV: tabla de movimientos para abrir en Excel o Google Sheets.
 
-import type { Account, Category, Rules, Tx } from '../types'
+import type { Account, Category, Goal, Rules, Template, Tx } from '../types'
 import { toInput } from '../lib/money'
 
 export interface Backup {
@@ -14,10 +14,12 @@ export interface Backup {
   categories: Category[]
   transactions: Tx[]
   rules?: Rules
+  templates?: Template[]
+  goals?: Goal[]
 }
 
-export function makeBackup(accounts: Account[], categories: Category[], txs: Tx[], rules: Rules): Backup {
-  return { app: 'finanzas', version: 1, accounts, categories, transactions: txs, rules }
+export function makeBackup(accounts: Account[], categories: Category[], txs: Tx[], rules: Rules, templates: Template[] = [], goals: Goal[] = []): Backup {
+  return { app: 'finanzas', version: 1, accounts, categories, transactions: txs, rules, templates, goals }
 }
 
 export function parseBackup(text: string): Backup {
@@ -40,6 +42,8 @@ export function backupToWrites(b: Backup) {
     ...b.accounts.map((a) => ({ col: 'accounts' as const, ...strip(a) })),
     ...b.categories.map((c) => ({ col: 'categories' as const, ...strip(c) })),
     ...b.transactions.map((t) => ({ col: 'transactions' as const, ...strip(t) })),
+    ...(b.templates ?? []).map((t) => ({ col: 'templates' as const, ...strip(t) })),
+    ...(b.goals ?? []).map((g) => ({ col: 'goals' as const, ...strip(g) })),
   ]
 }
 

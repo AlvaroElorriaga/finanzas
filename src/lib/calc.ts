@@ -1,7 +1,7 @@
 // Todos los cálculos de la app, en funciones "puras": reciben datos y devuelven resultados,
 // sin tocar la base de datos. Así se pueden probar fácilmente (ver calc.test.ts).
 
-import type { Account, Category, Tx } from '../types'
+import type { Account, Category, Goal, Tx } from '../types'
 import { addMonths, monthOf } from './dates'
 
 /** Saldo actual de cada cuenta: saldo inicial + todo lo que ha entrado − todo lo que ha salido */
@@ -193,4 +193,64 @@ export function normMerchant(s: string): string {
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
+}
+
+/** Patrimonio al final de un mes (solo cuenta movimientos hasta ese mes incluido) */
+export function wealthAt(month: string, accounts: Account[], txs: Tx[]): Wealth {
+  const upTo = txs.filter((t) => monthOf(t.date) <= month)
+  return wealth(accounts, balances(accounts, upTo))
+}
+
+export interface InvestmentStats {
+  contributed: number // dinero que has metido (saldo inicial + transferencias netas)
+  value: number // valor actual según la app (actualízalo con "Cuadrar saldo")
+  gain: number // value − contributed
+  ratio: number // gain / contributed
+  revalYear: number // revalorización apuntada este año
+}
+
+/** Rentabilidad de una cuenta de inversión */
+export function investmentStats(account: Account, txs: Tx[], bal: Record<string, number>, year: string): InvestmentStats {
+  let contributed = account.initial
+  let revalYear = 0
+  for (const t of txs) {
+    if (t.type === 'transfer') {
+      if (t.toId === account.id) contributed += t.amount
+      if (t.fromId === account.id) contributed -= t.amount
+    } else if (t.type === 'revaluation' && t.accountId === account.id && t.date.startsWith(year)) {
+      revalYear += t.amount
+    }
+  }
+  const value = bal[account.id] ?? 0
+  const gain = value - contributed
+  return { contributed, value, gain, ratio: contributed > 0 ? gain / contributed : NaN, revalYear }
+}
+
+/** Suma de una categoría de ingreso en un año (ej. intereses del año) */
+export function incomeInYear(categoryId: string | undefined, txs: Tx[], year: string): number {
+  if (!categoryId) return 0
+  return txs
+    .filter((t) => t.type === 'income' && t.categoryId === categoryId && t.date.startsWith(year))
+    .reduce((s, t) => s + t.amount, 0)
+}
+
+/** Meses que quedan hasta una fecha 'AAAA-MM', contando el actual (mínimo 1) */
+export function monthsLeft(from: string, to: string): number {
+  const [y1, m1] = from.split('-').map(Number)
+  const [y2, m2] = to.split('-').map(Number)
+  return Math.max(1, (y2 - y1) * 12 + (m2 - m1) + 1)
+}
+
+export interface GoalProgress {
+  current: number
+  ratio: number
+  left: number
+  perMonth: number | null // lo que habría que apartar al mes para llegar a tiempo
+}
+
+export function goalProgress(g: Goal, bal: Record<string, number>, month: string): GoalProgress {
+  const current = g.mode === 'account' ? Math.max(0, bal[g.accountId ?? ''] ?? 0) : g.saved
+  const left = Math.max(0, g.target - current)
+  const perMonth = g.deadline && left > 0 ? Math.ceil(left / monthsLeft(month, g.deadline)) : null
+  return { current, ratio: g.target > 0 ? current / g.target : 0, left, perMonth }
 }

@@ -13,6 +13,7 @@ import { Inicio } from './pages/Inicio'
 import { Login } from './pages/Login'
 import { Mas } from './pages/Mas'
 import { Movimientos } from './pages/Movimientos'
+import { Objetivos } from './pages/Objetivos'
 import { Presupuestos } from './pages/Presupuestos'
 import { Reportes } from './pages/Reportes'
 import { UICtx, useUI } from './uiContext'
@@ -21,6 +22,7 @@ const NAV = [
   { to: '/', label: 'Inicio', icon: 'home' },
   { to: '/movimientos', label: 'Movimientos', icon: 'list' },
   { to: '/presupuestos', label: 'Presupuestos', icon: 'target' },
+  { to: '/objetivos', label: 'Objetivos', icon: 'flag' },
   { to: '/cuentas', label: 'Cuentas', icon: 'wallet' },
   { to: '/reportes', label: 'Reportes', icon: 'chart' },
   { to: '/ajustes', label: 'Ajustes', icon: 'settings' },
@@ -69,6 +71,7 @@ function Shell() {
             <Route path="/" element={<Inicio />} />
             <Route path="/movimientos" element={<Movimientos />} />
             <Route path="/presupuestos" element={<Presupuestos />} />
+            <Route path="/objetivos" element={<Objetivos />} />
             <Route path="/cuentas" element={<Cuentas />} />
             <Route path="/reportes" element={<Reportes />} />
             <Route path="/ajustes" element={<Ajustes />} />
@@ -96,7 +99,7 @@ function Shell() {
 
 function Tab({ to, icon, label }: { to: string; icon: string; label: string }) {
   const { pathname } = useLocation()
-  const active = to === '/mas' ? ['/mas', '/cuentas', '/reportes', '/ajustes'].includes(pathname) : pathname === to
+  const active = to === '/mas' ? ['/mas', '/cuentas', '/reportes', '/ajustes', '/objetivos'].includes(pathname) : pathname === to
   return (
     <NavLink to={to} className={`tab ${active ? 'active' : ''}`}>
       <Icon name={icon} size={22} />

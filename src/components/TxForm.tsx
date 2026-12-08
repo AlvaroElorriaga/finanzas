@@ -21,7 +21,7 @@ const TITLES: Record<TxType, string> = {
 }
 
 export function TxForm({ draft, onClose }: { draft: TxDraft; onClose: () => void }) {
-  const { accounts, categories, rules, saveTx, deleteTx, saveAccount, rememberMerchant } = useStore()
+  const { accounts, categories, rules, txs, templates, saveTx, deleteTx, saveAccount, rememberMerchant, saveTemplate } = useStore()
   const editing = !!draft.id
   const active = accounts.filter((a) => !a.archived || a.id === draft.accountId || a.id === draft.fromId || a.id === draft.toId)
   const daily = active.filter((a) => a.type !== 'tricount')
@@ -47,6 +47,8 @@ export function TxForm({ draft, onClose }: { draft: TxDraft; onClose: () => void
   const [categoryId, setCategoryId] = useState(draft.categoryId ?? suggested ?? '')
   const [catTouched, setCatTouched] = useState(!!draft.categoryId)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [asTemplate, setAsTemplate] = useState(false)
+  const [templateLabel, setTemplateLabel] = useState('')
 
   const amount = parseEuros(amountText)
   const share = parseEuros(shareText)
@@ -56,6 +58,27 @@ export function TxForm({ draft, onClose }: { draft: TxDraft; onClose: () => void
     () => categories.filter((c) => !c.archived && c.kind === (type === 'income' ? 'income' : 'expense') && (!c.system || c.kind === 'income' || c.id === draft.categoryId)),
     [categories, type, draft.categoryId],
   )
+
+  // Plantilla: rellena todo menos el importe
+  function applyTemplate(t: (typeof templates)[number]) {
+    setType(t.type)
+    setName(t.name)
+    if (t.accountId) setAccountId(t.accountId)
+    if (t.fromId) setFromId(t.fromId)
+    if (t.toId) setToId(t.toId)
+    setCategoryId(t.categoryId ?? '')
+    setCatTouched(true)
+    setShared(false)
+    setAmountText('')
+    document.querySelector<HTMLInputElement>('.amount-input')?.focus()
+  }
+
+  // Último importe usado con este concepto (para sugerirlo)
+  const lastSame = useMemo(() => {
+    const n = normMerchant(name)
+    if (!n || editing) return undefined
+    return txs.find((t) => t.type === type && normMerchant(t.name) === n)
+  }, [txs, name, type, editing])
 
   // Al escribir el nombre, si recordamos la categoría de ese comercio, la proponemos
   function onName(v: string) {
@@ -72,13 +95,28 @@ export function TxForm({ draft, onClose }: { draft: TxDraft; onClose: () => void
     if (!fromId || !toId) error = 'Elige las dos cuentas'
     else if (fromId === toId) error = 'Las cuentas deben ser distintas'
   } else if (type !== 'revaluation') {
+    // Si tu parte es 0 (te lo pagan entero), no hace falta categoría
+    const fullyRepaid = type === 'expense' && shared && !paidByOther && share === 0
     if (!accountId) error = 'Elige una cuenta'
-    else if (!categoryId) error = 'Elige una categoría'
-    else if (shared && !paidByOther && (!share || share <= 0 || share > amount)) error = 'Tu parte debe estar entre 0 y el total'
+    else if (!categoryId && !fullyRepaid) error = 'Elige una categoría'
+    else if (type === 'expense' && shared && !paidByOther && (share === null || share < 0 || share > amount)) error = 'Tu parte debe estar entre 0 y el total'
   }
+  if (!error && asTemplate && !templateLabel.trim()) error = 'Pon nombre a la plantilla'
 
   function save() {
     if (error || !amount) return
+    if (asTemplate && type !== 'revaluation') {
+      saveTemplate({
+        label: templateLabel.trim(),
+        type,
+        name: name.trim(),
+        accountId: type === 'transfer' ? undefined : accountId,
+        categoryId: type === 'transfer' ? undefined : categoryId || undefined,
+        fromId: type === 'transfer' ? fromId : undefined,
+        toId: type === 'transfer' ? toId : undefined,
+        order: templates.length,
+      })
+    }
     const base = { id: draft.id, createdAt: draft.createdAt, date, name: name.trim() || TITLES[type] }
     if (type === 'transfer') {
       saveTx({ ...base, type, amount, fromId, toId })
@@ -87,16 +125,16 @@ export function TxForm({ draft, onClose }: { draft: TxDraft; onClose: () => void
       const sign = (draft.amount ?? 1) < 0 ? -1 : 1
       saveTx({ ...base, type, amount: sign * amount, accountId })
     } else {
-      const sharedOn = type === 'expense' && shared && !paidByOther && share
+      const sharedOn = type === 'expense' && shared && !paidByOther && share !== null
       saveTx({
         ...base,
         type,
-        amount: sharedOn ? share : amount,
+        amount: sharedOn ? share! : amount,
         paid: sharedOn ? amount : undefined,
         accountId,
-        categoryId,
+        categoryId: categoryId || undefined,
       })
-      if (type === 'expense') rememberMerchant(normMerchant(base.name), categoryId)
+      if (type === 'expense' && categoryId) rememberMerchant(normMerchant(base.name), categoryId)
       // Aprende la tarjeta de Apple Pay: la asociamos a la cuenta elegida
       if (draft.card && account && !account.cards.some((c) => c.toLowerCase() === draft.card!.toLowerCase())) {
         for (const a of accounts) {
@@ -131,6 +169,16 @@ export function TxForm({ draft, onClose }: { draft: TxDraft; onClose: () => void
         </div>
       )}
 
+      {!editing && templates.length > 0 && (
+        <div className="chips" style={{ marginBottom: 12, flexWrap: 'nowrap', overflowX: 'auto', paddingBottom: 2 }}>
+          {templates.map((t) => (
+            <button key={t.id} className="chip" style={{ flex: 'none' }} onClick={() => applyTemplate(t)}>
+              ⚡ {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <input
         className={`input amount-input num ${type === 'income' ? 'green' : type === 'expense' ? 'red' : ''}`}
         inputMode="decimal"
@@ -140,6 +188,13 @@ export function TxForm({ draft, onClose }: { draft: TxDraft; onClose: () => void
         autoFocus={!editing && !draft.amount}
         aria-label="Importe"
       />
+      {lastSame && !amountText && (
+        <div style={{ textAlign: 'center', marginBottom: 10 }}>
+          <button className="chip" onClick={() => setAmountText(toInput(lastSame.paid ?? lastSame.amount))}>
+            Último: {eur(lastSame.paid ?? lastSame.amount)}
+          </button>
+        </div>
+      )}
       {draft.card && !cardAccount && (
         <div className="hint warn">La tarjeta «{draft.card}» aún no está asociada. Elige su cuenta y la recordaré.</div>
       )}
@@ -195,16 +250,37 @@ export function TxForm({ draft, onClose }: { draft: TxDraft; onClose: () => void
           </div>
           {shared && (
             <label className="field">
-              <span>Tu parte</span>
+              <span>Tu parte (0 si te lo pagan entero)</span>
               <input className="input num" inputMode="decimal" value={shareText} onChange={(e) => setShareText(e.target.value)} placeholder="0,00" />
               {amount && share && share <= amount ? (
-                <span className="small muted">Te deben {eur(amount - share)}; quedará en la cuenta Tricount.</span>
+                <span className="small muted">
+                  Te deben {eur(amount - share)}; quedará en la cuenta Tricount.
+                  {share === 0 && ' Con tu parte a 0 no cuenta como gasto tuyo.'}
+                </span>
               ) : null}
             </label>
           )}
         </>
       )}
       {paidByOther && <div className="hint">Se apuntará tu parte como gasto y como deuda en Tricount.</div>}
+
+      {!editing && type !== 'revaluation' && (
+        <>
+          <div className="switch" onClick={() => setAsTemplate(!asTemplate)}>
+            <div>
+              <div style={{ fontWeight: 600 }}>Guardar como plantilla</div>
+              <div className="small muted">Para repetirlo con un toque (sin importe fijo)</div>
+            </div>
+            <div className={`toggle ${asTemplate ? 'on' : ''}`} />
+          </div>
+          {asTemplate && (
+            <label className="field">
+              <span>Nombre del botón</span>
+              <input className="input" value={templateLabel} onChange={(e) => setTemplateLabel(e.target.value)} placeholder="Ej. Bar, Monzo mensual" />
+            </label>
+          )}
+        </>
+      )}
 
       <label className="field">
         <span>Fecha</span>
