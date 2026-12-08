@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { Sheet } from '../components/ui'
+import { PrivacyButton, Sheet } from '../components/ui'
 import { useStore } from '../data/store'
 import { reconcile, wealth } from '../lib/calc'
 import { today } from '../lib/dates'
@@ -32,9 +32,12 @@ export function Cuentas() {
           <div className="muted small">Patrimonio total</div>
           <h1 className="num">{eur(w.total)}</h1>
         </div>
-        <button className="btn" onClick={() => setEditing({ type: 'diario' })}>
-          <Icon name="plus" size={18} /> Nueva cuenta
-        </button>
+        <div className="row">
+          <PrivacyButton />
+          <button className="btn" onClick={() => setEditing({ type: 'diario' })}>
+            <Icon name="plus" size={18} /> Nueva cuenta
+          </button>
+        </div>
       </div>
 
       <div className="grid two">

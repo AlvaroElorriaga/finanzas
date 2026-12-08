@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { TxRow } from '../components/TxRow'
-import { Delta, Donut, MonthPicker, Progress } from '../components/ui'
+import { Delta, Donut, MonthPicker, PrivacyButton, Progress } from '../components/ui'
 import { useLookups, useStore } from '../data/store'
 import { budgetedSpent, change, monthStats, totalBudget, wealth } from '../lib/calc'
 import { addMonths, monthOf } from '../lib/dates'
@@ -44,7 +44,10 @@ export function Inicio() {
           <div className="muted small">{greeting()}</div>
           <h1>Resumen</h1>
         </div>
-        <MonthPicker month={month} onChange={setMonth} />
+        <div className="row">
+          <PrivacyButton />
+          <MonthPicker month={month} onChange={setMonth} />
+        </div>
       </div>
 
       <div className="kpis">
@@ -65,7 +68,7 @@ export function Inicio() {
             <div className="num" style={{ fontWeight: 700, color: 'var(--accent)' }}>{pct(s.rate)}</div>
           </div>
           <span className="delta muted">
-            Tasa de ahorro{s.setAside !== 0 ? ` · apartado ${eur(s.setAside)}` : ''}
+            Tasa de ahorro{s.setAside !== 0 && <> · apartado <span className="num">{eur(s.setAside)}</span></>}
           </span>
         </div>
       </div>

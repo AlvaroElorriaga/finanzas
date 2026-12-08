@@ -218,3 +218,6 @@ h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
 .login { min-height: 100%; display: grid; place-items: center; padding: 24px; }
 .login .card { width: 100%; max-width: 380px; padding: 28px 22px; }
 .sidebar .btn { white-space: nowrap; font-size: 14px; padding: 11px 10px; }
+
+/* Modo privado: las cifras se difuminan; tocar el ojo las vuelve a mostrar */
+.privacy .num:not(input) { filter: blur(9px); user-select: none; }

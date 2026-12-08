@@ -97,7 +97,7 @@ function CategoryCard({ c, spent, onEdit }: { c: Category; spent: number; onEdit
         <>
           <div style={{ margin: '10px 0 6px' }}><Progress ratio={ratio} /></div>
           <div className={`small ${left < 0 ? 'red' : 'muted'}`}>
-            {left >= 0 ? `Quedan ${eur(left)}` : `Te has pasado ${eur(-left)}`} · {pct(ratio)}
+            {left >= 0 ? 'Quedan ' : 'Te has pasado '}<span className="num">{eur(Math.abs(left))}</span> · {pct(ratio)}
           </div>
         </>
       ) : (

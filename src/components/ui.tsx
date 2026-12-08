@@ -1,7 +1,8 @@
 // Piezas de interfaz reutilizables: hoja/diálogo, selector de mes, barra de progreso,
 // gráfico circular y gráfico de barras.
 
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { isPrivate, setPrivate } from '../lib/privacy'
 import { addMonths, currentMonth, monthLabel } from '../lib/dates'
 import { Icon } from './Icon'
 
@@ -149,5 +150,23 @@ export function Delta({ value, invert = false }: { value: number | null; invert?
     <span className={`delta ${good ? 'green' : 'red'}`}>
       {value >= 0 ? '↑' : '↓'} {Math.abs(Math.round(value * 100))} % vs mes anterior
     </span>
+  )
+}
+
+/** Botón del ojo: oculta o muestra todas las cifras */
+export function PrivacyButton() {
+  const [on, setOn] = useState(isPrivate())
+  return (
+    <button
+      className="icon-btn"
+      onClick={() => {
+        setPrivate(!on)
+        setOn(!on)
+      }}
+      aria-label={on ? 'Mostrar saldos' : 'Ocultar saldos'}
+      title={on ? 'Mostrar saldos' : 'Ocultar saldos'}
+    >
+      <Icon name={on ? 'eyeoff' : 'eye'} size={18} />
+    </button>
   )
 }
