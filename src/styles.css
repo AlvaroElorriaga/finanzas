@@ -221,3 +221,13 @@ h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
 
 /* Modo privado: las cifras se difuminan; tocar el ojo las vuelve a mostrar */
 .privacy .num:not(input) { filter: blur(9px); user-select: none; }
+
+/* Evita que las tarjetas se salgan por la derecha en el iPhone cuando hay textos largos */
+.grid > *, .kpis > * { min-width: 0; }
+.grid, .kpis { grid-template-columns: minmax(0, 1fr); }
+.kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 768px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .two { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+@media (min-width: 1100px) { .three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .app { grid-template-columns: 232px minmax(0, 1fr); } }
+@media (min-width: 768px) and (max-width: 1023px) { .app { grid-template-columns: 196px minmax(0, 1fr); } }
